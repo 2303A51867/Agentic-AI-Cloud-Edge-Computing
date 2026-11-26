@@ -1,0 +1,36 @@
+# Environment variables and secrets
+.env*
+!.env.example
+
+# Private keys
+*.pem
+*.ppk
+*.key
+
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+
+# Python generated files
+*.pyc
+
+# Backups
+*.backup
+*.bak
+*.pre_benchmark*
+
+# Build outputs
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

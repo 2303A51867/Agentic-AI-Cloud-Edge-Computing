@@ -1,0 +1,72 @@
+
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27018:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  agent:
+    build: ./agent
+    environment:
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    ports:
+      - "8000:8000"
+
+  edge:
+    build: ./executors/edge
+    environment:
+      NODE_KIND: Edge
+      WORKLOAD_FACTOR: "1.2"
+    ports:
+      - "8102:8102"
+
+  cloud:
+    build: ./executors/cloud
+    environment:
+      NODE_KIND: Cloud
+      WORKLOAD_FACTOR: "1.0"
+    ports:
+      - "8101:8101"
+
+  backend:
+    build: ./backend
+    environment:
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/agentic_cloud_edge
+      AGENT_URL: http://agent:8000
+      CLOUD_URL: http://cloud:8101
+      EDGE_URL: http://edge:8102
+      CORS_ORIGIN: http://localhost:5174
+    depends_on:
+      mongo:
+        condition: service_healthy
+      agent:
+        condition: service_started
+      edge:
+        condition: service_started
+      cloud:
+        condition: service_started
+    ports:
+      - "5001:5000"
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:5001/api
+    depends_on:
+      - backend
+    ports:
+      - "5174:5173"
+
+volumes:
+  mongo_data:
